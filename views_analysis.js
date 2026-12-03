@@ -68,7 +68,7 @@ window.fmExport=()=>{
  a.download='formation.png';a.href=cv.toDataURL('image/png');a.click();toast('تم تصدير الصورة');
 };
 /* ---------- event tagging ---------- */
-let TAG={cat:'attack',type:'goal',team:'us',half:1,loc:null};
+let TAG={cat:'attack',type:'goal',team:'us',half:1,loc:null,editId:null};
 let EVF={team:'all',cat:'all',player:''};
 route('events',()=>{
  const m=curMatch();
@@ -81,16 +81,20 @@ route('events',()=>{
  const list=TAG.cat==='custom'?S.customEvents.map(e=>[e.code,e.name,'']):EV[TAG.cat].list;
  if(!list.find(e=>e[0]===TAG.type))TAG.type=list[0]?list[0][0]:'goal';
  h+='<div class="pillbar">'+list.map(e=>'<button class="ghost'+(TAG.type===e[0]?' on':'')+'" onclick="tagType(\''+e[0]+'\')">'+e[1]+'</button>').join('')+'</div>';
+ const editing=TAG.editId?(m.events||[]).find(e=>e.id===TAG.editId):null;
+ const opt=(v,cur)=>'<option value="'+v+'"'+(cur===v?' selected':'')+'>'+v+'</option>';
+ if(editing)h+='<div class="honesty" style="margin-top:0">وضع التعديل: تحرير حدث «'+esc(evLabel(editing.type))+'» د'+editing.minute+'. <a href="#/events" style="color:var(--accent2)" onclick="TAG.editId=null;TAG.loc=null">إلغاء التعديل</a></div>';
  h+='<div class="row"><div><label>الفريق</label><select id="tTeam"><option value="us"'+(TAG.team==='us'?' selected':'')+'>فريقنا</option><option value="them"'+(TAG.team==='them'?' selected':'')+'>الخصم</option></select></div>';
  h+='<div><label>الشوط</label><select id="tHalf"><option value="1"'+(TAG.half===1?' selected':'')+'>الأول</option><option value="2"'+(TAG.half===2?' selected':'')+'>الثاني</option></select></div>';
- h+='<div><label>الدقيقة</label><input id="tMin" type="number" min="0" max="130" value=""></div></div>';
- h+='<div class="row"><div><label>اللاعب (فريقنا)</label><select id="tPlayer"><option value="">— بدون لاعب —</option>'+S.squad.map(p=>'<option value="'+p.id+'">'+esc(p.number)+'. '+esc(p.name)+'</option>').join('')+'</select></div>';
- h+='<div><label>إلى (للتمريرات)</label><select id="tTo"><option value="">—</option>'+S.squad.map(p=>'<option value="'+p.id+'">'+esc(p.number)+'. '+esc(p.name)+'</option>').join('')+'</select></div></div>';
- h+='<div class="row"><div><label>النتيجة / المصير</label><select id="tOutcome"><option value="">—</option><option>ناجحة</option><option>غير ناجحة</option><option>على المرمى</option><option>خارج المرمى</option><option>أدت لفرصة</option><option>أدت لهدف</option></select></div>';
- h+='<div><label>توقيت الفيديو (د:ث)</label><input id="tTs" placeholder="12:34"></div></div>';
- h+='<label>ملاحظة المحلل</label><input id="tNote" placeholder="اختياري">';
+ h+='<div><label>الدقيقة</label><input id="tMin" type="number" min="0" max="130" value="'+(editing?editing.minute:'')+'"></div></div>';
+ h+='<div class="row"><div><label>اللاعب (فريقنا)</label><select id="tPlayer"><option value="">— بدون لاعب —</option>'+S.squad.map(p=>'<option value="'+p.id+'"'+(editing&&editing.player===p.id?' selected':'')+'>'+esc(p.number)+'. '+esc(p.name)+'</option>').join('')+'</select></div>';
+ h+='<div><label>إلى (للتمريرات)</label><select id="tTo"><option value="">—</option>'+S.squad.map(p=>'<option value="'+p.id+'"'+(editing&&editing.passTo===p.id?' selected':'')+'>'+esc(p.number)+'. '+esc(p.name)+'</option>').join('')+'</select></div></div>';
+ const outcomes=['ناجحة','غير ناجحة','على المرمى','خارج المرمى','أدت لفرصة','أدت لهدف'];
+ h+='<div class="row"><div><label>النتيجة / المصير</label><select id="tOutcome"><option value="">—</option>'+outcomes.map(o=>opt(o,editing?editing.outcome:'')).join('')+'</select></div>';
+ h+='<div><label>توقيت الفيديو (د:ث)</label><input id="tTs" placeholder="12:34" value="'+(editing?esc(editing.ts||''):'')+'"></div></div>';
+ h+='<label>ملاحظة المحلل</label><input id="tNote" placeholder="اختياري" value="'+(editing?esc(editing.note||''):'')+'">';
  h+='<label>موقع الحدث — اضغط على الملعب</label><canvas id="tPitch" class="pitch"></canvas>';
- h+='<div class="row" style="margin-top:10px"><button onclick="addEvent()">تسجيل الحدث</button><button class="ghost" onclick="TAG.loc=null;render()">مسح الموقع</button></div></div>';
+ h+='<div class="row" style="margin-top:10px"><button onclick="addEvent()">'+(editing?'حفظ التعديل':'تسجيل الحدث')+'</button><button class="ghost" onclick="TAG.loc=null;render()">مسح الموقع</button></div></div>';
  const evs=matchEvents(m);
  h+='<div class="card"><h3 style="margin-top:0">الخط الزمني ('+evs.length+')</h3>';
  if(evs.length){
@@ -110,7 +114,7 @@ route('events',()=>{
   if(e.ts)h+=' · ▶'+esc(e.ts);
   if(e.x!=null)h+=' · 📍';
   if(e.note)h+='<div class="muted small">'+esc(e.note)+'</div>';
-  h+='</div><button class="sm danger" style="flex:0" onclick="delEvent(\''+e.id+'\')">حذف</button></div>';
+  h+='</div><div style="flex:0;display:flex;gap:6px"><button class="sm ghost" onclick="evEdit(\''+e.id+'\')">تعديل</button><button class="sm danger" onclick="delEvent(\''+e.id+'\')">حذف</button></div></div>';
  });
  h+='</div>';
  $('#app').innerHTML=h;
@@ -128,11 +132,22 @@ window.addEvent=()=>{
  const min=Number($('#tMin').value);
  if(isNaN(min)||$('#tMin').value==='')return toast('أدخل الدقيقة');
  m.events=m.events||[];
- m.events.push({id:uid(),type:TAG.type,team:$('#tTeam').value,half:Number($('#tHalf').value),minute:min,
+ const data={type:TAG.type,team:$('#tTeam').value,half:Number($('#tHalf').value),minute:min,
   player:$('#tPlayer').value||null,passTo:$('#tTo').value||null,outcome:$('#tOutcome').value,
   ts:$('#tTs').value.trim(),note:$('#tNote').value.trim(),
-  x:TAG.loc?TAG.loc.x:null,y:TAG.loc?TAG.loc.y:null});
+  x:TAG.loc?TAG.loc.x:null,y:TAG.loc?TAG.loc.y:null};
+ if(TAG.editId){const ex=m.events.find(e=>e.id===TAG.editId);if(ex)Object.assign(ex,data);TAG.editId=null;
+  save();TAG.loc=null;render();toast('تم تعديل الحدث');return;}
+ m.events.push(Object.assign({id:uid()},data));
  save();TAG.loc=null;render();toast('تم تسجيل: '+evLabel(TAG.type)+' د'+min);
+};
+window.evEdit=id=>{
+ const m=curMatch();if(!m)return;
+ const e=(m.events||[]).find(x=>x.id===id);if(!e)return;
+ TAG.editId=id;TAG.type=e.type;
+ const cat=evCat(e.type);TAG.cat=(cat&&EV[cat])?cat:(S.customEvents.some(c=>c.code===e.type)?'custom':TAG.cat);
+ TAG.team=e.team;TAG.half=e.half;TAG.loc=e.x!=null?{x:e.x,y:e.y}:null;
+ render();window.scrollTo(0,0);
 };
 window.delEvent=id=>{
  const m=curMatch();if(!m)return;
