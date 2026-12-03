@@ -86,7 +86,8 @@ route('events',()=>{
  if(editing)h+='<div class="honesty" style="margin-top:0">وضع التعديل: تحرير حدث «'+esc(evLabel(editing.type))+'» د'+editing.minute+'. <a href="#/events" style="color:var(--accent2)" onclick="TAG.editId=null;TAG.loc=null">إلغاء التعديل</a></div>';
  h+='<div class="row"><div><label>الفريق</label><select id="tTeam"><option value="us"'+(TAG.team==='us'?' selected':'')+'>فريقنا</option><option value="them"'+(TAG.team==='them'?' selected':'')+'>الخصم</option></select></div>';
  h+='<div><label>الشوط</label><select id="tHalf"><option value="1"'+(TAG.half===1?' selected':'')+'>الأول</option><option value="2"'+(TAG.half===2?' selected':'')+'>الثاني</option></select></div>';
- h+='<div><label>الدقيقة</label><input id="tMin" type="number" min="0" max="130" value="'+(editing?editing.minute:'')+'"></div></div>';
+ const lastEv=(m.events||[]).length?matchEvents(m).slice(-1)[0]:null;
+ h+='<div><label>الدقيقة</label><input id="tMin" type="number" min="0" max="130" value="'+(editing?editing.minute:(lastEv?lastEv.minute:''))+'"></div></div>';
  h+='<div class="row"><div><label>اللاعب (فريقنا)</label><select id="tPlayer"><option value="">— بدون لاعب —</option>'+S.squad.map(p=>'<option value="'+p.id+'"'+(editing&&editing.player===p.id?' selected':'')+'>'+esc(p.number)+'. '+esc(p.name)+'</option>').join('')+'</select></div>';
  h+='<div><label>إلى (للتمريرات)</label><select id="tTo"><option value="">—</option>'+S.squad.map(p=>'<option value="'+p.id+'"'+(editing&&editing.passTo===p.id?' selected':'')+'>'+esc(p.number)+'. '+esc(p.name)+'</option>').join('')+'</select></div></div>';
  const outcomes=['ناجحة','غير ناجحة','على المرمى','خارج المرمى','أدت لفرصة','أدت لهدف'];
@@ -136,6 +137,7 @@ window.addEvent=()=>{
   player:$('#tPlayer').value||null,passTo:$('#tTo').value||null,outcome:$('#tOutcome').value,
   ts:$('#tTs').value.trim(),note:$('#tNote').value.trim(),
   x:TAG.loc?TAG.loc.x:null,y:TAG.loc?TAG.loc.y:null};
+ TAG.team=data.team;TAG.half=data.half;
  if(TAG.editId){const ex=m.events.find(e=>e.id===TAG.editId);if(ex)Object.assign(ex,data);TAG.editId=null;
   save();TAG.loc=null;render();toast('تم تعديل الحدث');return;}
  m.events.push(Object.assign({id:uid()},data));
