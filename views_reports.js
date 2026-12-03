@@ -141,6 +141,7 @@ route('stats',()=>{
   h+='<tr><td>التسديدات</td><td>'+stH1.shots[0]+'</td><td>'+stH1.shots[1]+'</td><td>'+stH2.shots[0]+'</td><td>'+stH2.shots[1]+'</td></tr>';
   h+='<tr><td>التمريرات</td><td>'+stH1.passTotal[0]+'</td><td>'+stH1.passTotal[1]+'</td><td>'+stH2.passTotal[0]+'</td><td>'+stH2.passTotal[1]+'</td></tr>';
   h+='<tr><td>دقة التمرير</td><td>'+stH1.passPct[0]+'</td><td>'+stH1.passPct[1]+'</td><td>'+stH2.passPct[0]+'</td><td>'+stH2.passPct[1]+'</td></tr>';
+  h+='<tr><td>الاستحواذ %</td><td>'+(stH1.possession?stH1.possession[0]:'—')+'</td><td>'+(stH1.possession?stH1.possession[1]:'—')+'</td><td>'+(stH2.possession?stH2.possession[0]:'—')+'</td><td>'+(stH2.possession?stH2.possession[1]:'—')+'</td></tr>';
   h+='<tr><td>ركنيات</td><td>'+stH1.corners[0]+'</td><td>'+stH1.corners[1]+'</td><td>'+stH2.corners[0]+'</td><td>'+stH2.corners[1]+'</td></tr></table></div>';
  }
  const shots=(m.events||[]).filter(e=>e.x!=null&&(e.type==='goal'||e.type==='shot'||e.type==='shot_on'));
