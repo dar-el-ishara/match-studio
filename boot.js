@@ -3,7 +3,7 @@
 route('edu',()=>{
  const done=Object.keys(S.edu.done).length;
  let h='<h1>مركز التعليم <span class="en">Coaching education</span></h1>';
- h+='<div class="muted">١٦ درسًا في تحليل المباريات مع أمثلة واختبارات. التقدم: '+done+' / '+EDU.length+'</div>';
+ h+='<div class="muted">'+EDU.length+' درسًا في تحليل المباريات مع أمثلة واختبارات. التقدم: '+done+' / '+EDU.length+'</div>';
  h+='<div class="bar" style="margin:8px 0"><i style="width:'+(done/EDU.length*100)+'%"></i></div>';
  h+='<input id="eduQ" placeholder="ابحث في الدروس… (مثال: استحواذ، تشكيل، pressing)" oninput="eduFilter(this.value)" style="margin-bottom:10px">';
  EDU.forEach(m=>{
