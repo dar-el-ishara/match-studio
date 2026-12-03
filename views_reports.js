@@ -109,6 +109,17 @@ route('stats',()=>{
   plRows.forEach(p=>{const pt=p[1].pok+p[1].pbad;h+='<tr><td>'+esc(playerName(p[0]))+'</td><td>'+num(p[1].n)+'</td><td>'+p[1].goals+'</td><td>'+p[1].keypass+'</td><td>'+(pt?p[1].pok+'/'+pt+' ('+Math.round(p[1].pok/pt*100)+'%)':'—')+'</td></tr>';});
   h+='</table></div>';
  }
+ // player-of-match heuristic (transparent weights, recorded events only)
+ const PW={goal:3,keypass:2,through:1.5,shot_on:1,shot:0.5,dribble:1,cross:0.5,counter:1,third_entry:0.5,box_entry:0.5,corner:0.3,freekick:0.3,throwin:0.2,tackle:1,intercept:1,recovery:1,block:1,clearance:0.5,press:0.5,pass_ok:0.5,pass_short:0.5,pass_long:0.5,switch:1,retention:0.5,def_error:-1,foul:-0.5,pass_bad:-0.5,ball_loss:-0.5};
+ const sc={};
+ (m.events||[]).filter(e=>e.player&&e.team==='us').forEach(e=>{sc[e.player]=+((sc[e.player]||0)+(PW[e.type]!=null?PW[e.type]:0)).toFixed(2);});
+ const scRows=Object.entries(sc).sort((a,b)=>b[1]-a[1]);
+ if(scRows.length&&scRows[0][1]>0){
+  h+='<div class="card"><h3 style="margin-top:0">أفضل لاعب — ترشيح آلي مبسّط</h3>';
+  h+='<div style="font-size:1.2em;color:var(--accent2);margin-bottom:6px">'+esc(playerName(scRows[0][0]))+' — '+scRows[0][1]+' نقطة</div>';
+  if(scRows.length>1)h+='<div class="small muted">التالي: '+scRows.slice(1,4).map(p=>esc(playerName(p[0]))+' ('+p[1]+')').join(' · ')+'</div>';
+  h+='<div class="honesty" style="margin-top:8px">هذا ترشيح آلي بسيط من أحداثك المرصودة فقط، وليس حكمًا نهائيًا: هدف=٣ · تمريرة مفتاحية=٢ · تسديدة على المرمى=١ · التحام/اعتراض/استرجاع/بلوك=١ · تمريرة ناجحة=٠٫٥ · خطأ دفاعي=−١ · مخالفة/تمريرة خاطئة/فقدان=−٠٫٥. لاعب بلا أحداث مرصودة لا يظهر هنا — هذا لا يعني أنه لعب سيئًا.</div></div>';
+ }
  const pts=(m.events||[]).filter(e=>e.x!=null&&e.team==='us');
  h+='<div class="card"><h3 style="margin-top:0">الخريطة الحرارية — أحداث فريقنا ('+pts.length+' نقطة)</h3>';
  h+=pts.length>=5?'<canvas id="stHeat" class="pitch"></canvas>':'<div class="muted small">تحتاج ٥ أحداث على الأقل بمواقع مسجلة على الملعب — الموجود: '+pts.length+'.</div>';
