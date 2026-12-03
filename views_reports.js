@@ -52,6 +52,8 @@ window.plSave=(id,pid)=>{
  else S.evals.push(Object.assign({id:uid()},data));
  save();toast('حُفظ التقييم');nav('#/players');
 };
+let heatTeam='us';
+window.stHeatTeam=t=>{heatTeam=t;render();};
 /* ---------- opponent analysis ---------- */
 route('opponent',()=>{
  const m=curMatch();
@@ -120,9 +122,10 @@ route('stats',()=>{
   if(scRows.length>1)h+='<div class="small muted">التالي: '+scRows.slice(1,4).map(p=>esc(playerName(p[0]))+' ('+p[1]+')').join(' · ')+'</div>';
   h+='<div class="honesty" style="margin-top:8px">هذا ترشيح آلي بسيط من أحداثك المرصودة فقط، وليس حكمًا نهائيًا: هدف=٣ · تمريرة مفتاحية=٢ · تسديدة على المرمى=١ · التحام/اعتراض/استرجاع/بلوك=١ · تمريرة ناجحة=٠٫٥ · خطأ دفاعي=−١ · مخالفة/تمريرة خاطئة/فقدان=−٠٫٥. لاعب بلا أحداث مرصودة لا يظهر هنا — هذا لا يعني أنه لعب سيئًا.</div></div>';
  }
- const pts=(m.events||[]).filter(e=>e.x!=null&&e.team==='us');
- h+='<div class="card"><h3 style="margin-top:0">الخريطة الحرارية — أحداث فريقنا ('+pts.length+' نقطة)</h3>';
- h+=pts.length>=5?'<canvas id="stHeat" class="pitch"></canvas>':'<div class="muted small">تحتاج ٥ أحداث على الأقل بمواقع مسجلة على الملعب — الموجود: '+pts.length+'.</div>';
+ h+='<div class="card"><h3 style="margin-top:0">الخريطة الحرارية</h3>';
+ h+='<div class="row" style="margin-bottom:8px">'+[['us','نحن'],['them','الخصم'],['all','الكل']].map(t=>'<button class="sm '+(heatTeam===t[0]?'':'ghost')+'" onclick="stHeatTeam(\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div>';
+ const pts=(m.events||[]).filter(e=>e.x!=null&&(heatTeam==='all'||e.team===heatTeam));
+ h+=pts.length>=5?'<canvas id="stHeat" class="pitch"></canvas><div class="small muted">'+(heatTeam==='us'?'أحداث فريقنا':heatTeam==='them'?'أحداث الخصم':'كل الأحداث')+' — '+pts.length+' نقطة.</div>':'<div class="muted small">تحتاج ٥ أحداث على الأقل بمواقع مسجلة على الملعب لهذا الاختيار — الموجود: '+pts.length+'.</div>';
  h+='</div>';
  const evs=matchEvents(m);
  if(evs.length){h+='<div class="card"><h3 style="margin-top:0">الخط الزمني للأحداث</h3>';
