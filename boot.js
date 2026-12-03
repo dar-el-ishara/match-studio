@@ -5,14 +5,23 @@ route('edu',()=>{
  let h='<h1>مركز التعليم <span class="en">Coaching education</span></h1>';
  h+='<div class="muted">١٦ درسًا في تحليل المباريات مع أمثلة واختبارات. التقدم: '+done+' / '+EDU.length+'</div>';
  h+='<div class="bar" style="margin:8px 0"><i style="width:'+(done/EDU.length*100)+'%"></i></div>';
+ h+='<input id="eduQ" placeholder="ابحث في الدروس… (مثال: استحواذ، تشكيل، pressing)" oninput="eduFilter(this.value)" style="margin-bottom:10px">';
  EDU.forEach(m=>{
   const d=S.edu.done[m.id],sc=S.edu.score[m.id];
-  h+='<div class="card"><div class="row"><div><b>'+esc(m.t)+'</b> <span class="en">'+esc(m.en)+'</span>';
+  h+='<div class="card" id="ec-'+m.id+'"><div class="row"><div><b>'+esc(m.t)+'</b> <span class="en">'+esc(m.en)+'</span>';
   if(d)h+=' <span class="badge amber">مكتمل'+(sc!=null?' — '+sc+'/'+m.quiz.length:'')+'</span>';
   h+='</div><button class="sm ghost" style="flex:0" onclick="eduOpen(\''+m.id+'\')">فتح</button></div></div>';
  });
  $('#app').innerHTML=h;
 });
+window.eduFilter=q=>{
+ q=(q||'').trim().toLowerCase();
+ EDU.forEach(m=>{
+  const el=document.getElementById('ec-'+m.id);if(!el)return;
+  const hay=(m.t+' '+m.en+' '+m.body.join(' ')+' '+(m.example||'')).toLowerCase();
+  el.style.display=(!q||hay.includes(q))?'':'none';
+ });
+};
 route('lesson',id=>renderLesson(id));
 window.eduOpen=id=>{if(location.hash==='#/lesson/'+id)renderLesson(id);else location.hash='#/lesson/'+id;};
 window.renderLesson=id=>{
