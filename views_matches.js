@@ -51,19 +51,42 @@ window.addPlayer=()=>{
 };
 window.delPlayer=id=>{if(!confirm('حذف اللاعب؟ تبقى أحداثه المسجلة باسمه.'))return;S.squad=S.squad.filter(p=>p.id!==id);save();render();};
 /* ---------- matches ---------- */
+let mFilter={q:'',comp:'',cat:''};
 route('matches',()=>{
  let h='<h1>المباريات <span class="en">Matches</span></h1>';
  h+='<div class="row" style="margin-bottom:8px"><a class="btn" href="#/matchnew">+ مباراة جديدة</a></div>';
- if(!S.matches.length)h+='<div class="honesty">لا توجد مباريات. أنشئ أول مباراة، أو حمّل البيانات التجريبية من «الإعدادات» لتجربة التطبيق.</div>';
- S.matches.slice().reverse().forEach(m=>{
+ if(!S.matches.length){h+='<div class="honesty">لا توجد مباريات. أنشئ أول مباراة، أو حمّل البيانات التجريبية من «الإعدادات» لتجربة التطبيق.</div>';$('#app').innerHTML=h;return;}
+ const uniq=k=>[...new Set(S.matches.map(m=>m[k]).filter(Boolean))];
+ const comps=uniq('competition'),cats=uniq('category');
+ if(comps.length>1||cats.length>1||S.matches.length>3){
+  h+='<div class="card" style="padding:10px"><div class="row">';
+  h+='<div><label>بحث</label><input id="mFQ" placeholder="العنوان أو الخصم…" value="'+esc(mFilter.q)+'" oninput="mFilter.q=this.value;renderMatchList()"></div>';
+  if(comps.length>1)h+='<div style="max-width:150px"><label>البطولة</label><select onchange="mFilter.comp=this.value;renderMatchList()"><option value="">الكل</option>'+comps.map(c=>'<option '+(mFilter.comp===c?'selected':'')+' value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select></div>';
+  if(cats.length>1)h+='<div style="max-width:150px"><label>الفئة</label><select onchange="mFilter.cat=this.value;renderMatchList()"><option value="">الكل</option>'+cats.map(c=>'<option '+(mFilter.cat===c?'selected':'')+' value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select></div>';
+  h+='</div></div>';
+ }
+ h+='<div id="mList"></div>';
+ $('#app').innerHTML=h;
+ renderMatchList();
+});
+window.renderMatchList=()=>{
+ const box=$('#mList');if(!box)return;
+ const q=(mFilter.q||'').trim();
+ let list=S.matches.slice().reverse();
+ if(q)list=list.filter(m=>(m.title||'').includes(q)||(m.opponent||'').includes(q));
+ if(mFilter.comp)list=list.filter(m=>m.competition===mFilter.comp);
+ if(mFilter.cat)list=list.filter(m=>m.category===mFilter.cat);
+ let h='';
+ if(!list.length)h='<div class="muted small">لا نتائج مطابقة للفلاتر الحالية. <a href="#/matches" onclick="mFilter={q:\'\',comp:\'\',cat:\'\'}">مسح الفلاتر</a></div>';
+ list.forEach(m=>{
   h+='<div class="card"><div class="row"><div><b>'+esc(m.title)+'</b>'+(m.demo?' <span class="badge demo">تجريبية</span>':'');
   h+='<div class="muted small">ضد '+esc(m.opponent)+' · '+esc(m.date)+' · '+esc(m.competition||'')+' · '+esc(m.homeaway==='home'?'أرضنا':'خارج')+'</div>';
   h+='<div class="small">النتيجة: '+(m.scoreUs!=null?m.scoreUs:'—')+' - '+(m.scoreThem!=null?m.scoreThem:'—')+' · الأحداث: '+num((m.events||[]).length)+'</div></div>';
   h+='<div style="flex:0;display:flex;flex-direction:column;gap:6px"><a class="btn sm" href="#/match/'+m.id+'">فتح</a>';
   h+='<button class="sm danger" onclick="delMatch(\''+m.id+'\')">حذف</button></div></div></div>';
  });
- $('#app').innerHTML=h;
-});
+ box.innerHTML=h;
+};
 window.delMatch=id=>{
  const m=getMatch(id);if(!m)return;
  if(!confirm('حذف مباراة «'+m.title+'» وكل أحداثها؟ لا يمكن التراجع.'))return;
