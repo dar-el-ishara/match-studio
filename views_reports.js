@@ -102,11 +102,11 @@ route('stats',()=>{
  h+='</table></div>';
  h+='<div class="card"><h3 style="margin-top:0">المقارنة البيانية</h3><canvas id="stBars" style="width:100%;height:190px"></canvas></div>';
  const plStat={};
- (m.events||[]).filter(e=>e.player&&e.team==='us').forEach(e=>{plStat[e.player]=plStat[e.player]||{n:0,goals:0,keypass:0};plStat[e.player].n++;if(e.type==='goal')plStat[e.player].goals++;if(e.type==='keypass')plStat[e.player].keypass++;});
+ (m.events||[]).filter(e=>e.player&&e.team==='us').forEach(e=>{const p=plStat[e.player]=plStat[e.player]||{n:0,goals:0,keypass:0,pok:0,pbad:0};p.n++;if(e.type==='goal')p.goals++;if(e.type==='keypass')p.keypass++;if(e.type==='pass_ok'||e.type==='pass_short'||e.type==='pass_long')p.pok++;if(e.type==='pass_bad')p.pbad++;});
  const plRows=Object.entries(plStat).sort((a,b)=>b[1].n-a[1].n);
  if(plRows.length){
-  h+='<div class="card"><h3 style="margin-top:0">إحصائيات اللاعبين (من الأحداث)</h3><table><tr><th>اللاعب</th><th>أحداث</th><th>أهداف</th><th>تمريرات مفتاحية</th></tr>';
-  plRows.forEach(p=>{h+='<tr><td>'+esc(playerName(p[0]))+'</td><td>'+num(p[1].n)+'</td><td>'+p[1].goals+'</td><td>'+p[1].keypass+'</td></tr>';});
+  h+='<div class="card"><h3 style="margin-top:0">إحصائيات اللاعبين (من الأحداث)</h3><table><tr><th>اللاعب</th><th>أحداث</th><th>أهداف</th><th>ت.مفتاحية</th><th>دقة التمرير</th></tr>';
+  plRows.forEach(p=>{const pt=p[1].pok+p[1].pbad;h+='<tr><td>'+esc(playerName(p[0]))+'</td><td>'+num(p[1].n)+'</td><td>'+p[1].goals+'</td><td>'+p[1].keypass+'</td><td>'+(pt?p[1].pok+'/'+pt+' ('+Math.round(p[1].pok/pt*100)+'%)':'—')+'</td></tr>';});
   h+='</table></div>';
  }
  const pts=(m.events||[]).filter(e=>e.x!=null&&e.team==='us');
@@ -118,6 +118,22 @@ route('stats',()=>{
   const h1=evs.filter(e=>e.half===1).length,h2=evs.filter(e=>e.half===2).length;
   h+='<div class="small">الشوط الأول: '+num(h1)+' حدثًا</div><div class="bar"><i style="width:'+pct2(h1,h1+h2)+'%"></i></div>';
   h+='<div class="small">الشوط الثاني: '+num(h2)+' حدثًا</div><div class="bar"><i style="width:'+pct2(h2,h1+h2)+'%"></i></div></div>';}
+ // half-by-half comparison (from recorded events only)
+ const stH1=calcStats({events:(m.events||[]).filter(e=>e.half===1)});
+ const stH2=calcStats({events:(m.events||[]).filter(e=>e.half===2)});
+ if((m.events||[]).length){
+  h+='<div class="card"><h3 style="margin-top:0">تفصيل الأشواط</h3><table><tr><th>البند</th><th>ش1 نحن</th><th>ش1 الخصم</th><th>ش2 نحن</th><th>ش2 الخصم</th></tr>';
+  h+='<tr><td>الأهداف</td><td>'+stH1.goals[0]+'</td><td>'+stH1.goals[1]+'</td><td>'+stH2.goals[0]+'</td><td>'+stH2.goals[1]+'</td></tr>';
+  h+='<tr><td>التسديدات</td><td>'+stH1.shots[0]+'</td><td>'+stH1.shots[1]+'</td><td>'+stH2.shots[0]+'</td><td>'+stH2.shots[1]+'</td></tr>';
+  h+='<tr><td>التمريرات</td><td>'+stH1.passTotal[0]+'</td><td>'+stH1.passTotal[1]+'</td><td>'+stH2.passTotal[0]+'</td><td>'+stH2.passTotal[1]+'</td></tr>';
+  h+='<tr><td>دقة التمرير</td><td>'+stH1.passPct[0]+'</td><td>'+stH1.passPct[1]+'</td><td>'+stH2.passPct[0]+'</td><td>'+stH2.passPct[1]+'</td></tr>';
+  h+='<tr><td>ركنيات</td><td>'+stH1.corners[0]+'</td><td>'+stH1.corners[1]+'</td><td>'+stH2.corners[0]+'</td><td>'+stH2.corners[1]+'</td></tr></table></div>';
+ }
+ const shots=(m.events||[]).filter(e=>e.x!=null&&(e.type==='goal'||e.type==='shot'||e.type==='shot_on'));
+ h+='<div class="card"><h3 style="margin-top:0">خريطة التسديدات ('+shots.length+')</h3>';
+ h+=shots.length?'<canvas id="stShots" class="pitch"></canvas><div class="small muted">نحن: كهرمان · الخصم: رمادي · ★ = هدف · ممتلئ = على المرمى · فارغ = خارج المرمى</div>':'<div class="muted small">لا تسديدات بمواقع مسجلة بعد — سجّل موقع التسديدة على الملعب أثناء الرصد لتظهر هنا.</div>';
+ h+='</div>';
+ h+='<div class="card"><button class="ghost" onclick="exportCSV()">تصدير أحداث المباراة (CSV)</button></div>';
  $('#app').innerHTML=h;
  bindMatchPicker('stMatch',()=>render());
  barChart($('#stBars'),[
@@ -125,5 +141,17 @@ route('stats',()=>{
   {k:'تمريرات',v1:st.passTotal[0],v2:st.passTotal[1]},{k:'التحامات',v1:st.tackles[0],v2:st.tackles[1]},
   {k:'ركنيات',v1:st.corners[0],v2:st.corners[1]}],['#e5484d','#8a8577']);
  if(pts.length>=5)heatmap($('#stHeat'),pts);
+ if(shots.length){const cv=$('#stShots');mkPitch(cv,(ctx,w,h2)=>{const g=drawPitch(ctx,w,h2,{});
+  shots.forEach(e=>{const on=e.type!=='shot';drawPlayerDot(ctx,g,e.x,e.y,e.team==='us'?'#f0a500':'#8a8577',e.type==='goal'?'\u2605':(on?'\u25CF':'\u25CB'));});});}
 });
 function pct2(a,b){return b?Math.round(a/b*100):0;}
+
+window.exportCSV=()=>{
+ const m=curMatch();if(!m)return toast('لا مباراة محددة');
+ const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+ const rows=[['half','minute','team','type','label','player','pass_to','outcome','x','y','video_ts','note'].join(',')];
+ matchEvents(m).forEach(e=>rows.push([e.half,e.minute,e.team,e.type,q(evLabel(e.type)),q(e.player?playerName(e.player):''),q(e.passTo?playerName(e.passTo):''),q(e.outcome||''),e.x==null?'':e.x,e.y==null?'':e.y,q(e.ts||''),q(e.note||'')].join(',')));
+ const blob=new Blob(['\ufeff'+rows.join('\n')],{type:'text/csv'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='match-events.csv';a.click();toast('تم تصدير CSV');
+};
