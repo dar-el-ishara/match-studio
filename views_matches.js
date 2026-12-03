@@ -156,6 +156,7 @@ route('match',id=>{
  h+='<div class="kpi"><div class="v">'+num((m.events||[]).length)+'</div><div class="k">حدث مرصود</div></div></div>';
  if(m.lineup&&m.lineup.length)h+='<div class="small muted">الأساسي: '+m.lineup.map(playerName).join('، ')+'</div>';
  if(m.subs&&m.subs.length)h+='<div class="small muted">البدلاء: '+m.subs.map(playerName).join('، ')+'</div>';
+ if(m.notes)h+='<div class="small" style="margin-top:6px"><b>ملاحظات:</b> '+esc(m.notes)+'</div>';
  h+='<div class="row" style="margin-top:8px"><a class="btn sm ghost" href="#/matchedit/'+m.id+'">تعديل البيانات</a><a class="btn sm ghost" href="#/report/'+m.id+'">التقرير الكامل</a></div></div>';
  h+='<h2>العمل على هذه المباراة</h2><div class="grid c2 modGrid">';
  [['events','رصد الأحداث','أضف الأهداف والتسديدات والتمريرات بالدقيقة والموقع'],
