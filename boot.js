@@ -13,8 +13,10 @@ route('edu',()=>{
  });
  $('#app').innerHTML=h;
 });
-window.eduOpen=id=>{
- const m=EDU.find(e=>e.id===id);
+route('lesson',id=>renderLesson(id));
+window.eduOpen=id=>{if(location.hash==='#/lesson/'+id)renderLesson(id);else location.hash='#/lesson/'+id;};
+window.renderLesson=id=>{
+ const m=EDU.find(e=>e.id===id);if(!m)return nav('#/edu');
  let h='<h1>'+esc(m.t)+' <span class="en">'+esc(m.en)+'</span></h1>';
  h+='<div class="card">'+m.body.map(p=>'<p>'+esc(p)+'</p>').join('')+'<div class="honesty">'+esc(m.example)+'</div></div>';
  h+='<div class="card"><h3 style="margin-top:0">اختبار قصير ('+m.quiz.length+' أسئلة)</h3>';
