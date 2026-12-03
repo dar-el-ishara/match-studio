@@ -31,22 +31,28 @@ route('home',()=>{
  $('#app').innerHTML=h;
 });
 /* ---------- squad ---------- */
+let pEditId=null;
 route('squad',()=>{
+ const editing=pEditId?S.squad.find(p=>p.id===pEditId):null;
  let h='<h1>الفريق <span class="en">Squad</span></h1>';
- h+='<div class="card"><h3 style="margin-top:0">إضافة لاعب</h3><div class="row"><div><label>الاسم</label><input id="pName"></div><div style="max-width:90px"><label>الرقم</label><input id="pNum" type="number" min="1" max="99"></div><div><label>المركز</label><input id="pPos" placeholder="GK / CB / CM / ST..."></div></div>';
- h+='<button style="margin-top:10px" onclick="addPlayer()">إضافة</button></div>';
+ h+='<div class="card"><h3 style="margin-top:0">'+(editing?'تعديل لاعب':'إضافة لاعب')+'</h3>';
+ if(editing)h+='<div class="honesty" style="margin-top:0">وضع التعديل: «'+esc(editing.name)+'». <a href="#/squad" style="color:var(--accent2)" onclick="pEditId=null">إلغاء</a></div>';
+ h+='<div class="row"><div><label>الاسم</label><input id="pName" value="'+(editing?esc(editing.name):'')+'"></div><div style="max-width:90px"><label>الرقم</label><input id="pNum" type="number" min="1" max="99" value="'+(editing?esc(editing.number):'')+'"></div><div><label>المركز</label><input id="pPos" placeholder="GK / CB / CM / ST..." value="'+(editing?esc(editing.position||''):'')+'"></div></div>';
+ h+='<button style="margin-top:10px" onclick="addPlayer()">'+(editing?'حفظ التعديل':'إضافة')+'</button></div>';
  h+='<div class="card"><h3 style="margin-top:0">القائمة ('+S.squad.length+')</h3>';
  if(!S.squad.length)h+='<div class="muted">لا يوجد لاعبون بعد.</div>';
  S.squad.forEach(p=>{
   h+='<div class="evItem row"><div><b>'+esc(p.number)+'.</b> '+esc(p.name)+' <span class="muted">'+esc(p.position||'')+'</span>'+(p.demo?' <span class="badge demo">تجريبي</span>':'')+'</div>';
-  h+='<button class="sm danger" style="flex:0" onclick="delPlayer(\''+p.id+'\')">حذف</button></div>';
+  h+='<div style="flex:0;display:flex;gap:6px"><button class="sm ghost" onclick="pEditId=\''+p.id+'\';render()">تعديل</button><button class="sm danger" onclick="delPlayer(\''+p.id+'\')">حذف</button></div></div>';
  });
  h+='</div>';
  $('#app').innerHTML=h;
 });
 window.addPlayer=()=>{
  const name=$('#pName').value.trim();if(!name)return toast('اكتب اسم اللاعب');
- S.squad.push({id:uid(),name:name,number:$('#pNum').value||'',position:$('#pPos').value.trim()});
+ const data={name:name,number:$('#pNum').value||'',position:$('#pPos').value.trim()};
+ if(pEditId){const p=S.squad.find(x=>x.id===pEditId);if(p)Object.assign(p,data);pEditId=null;save();render();toast('تم تعديل اللاعب');return;}
+ S.squad.push(Object.assign({id:uid()},data));
  save();render();toast('تمت إضافة اللاعب');
 };
 window.delPlayer=id=>{if(!confirm('حذف اللاعب؟ تبقى أحداثه المسجلة باسمه.'))return;S.squad=S.squad.filter(p=>p.id!==id);save();render();};
