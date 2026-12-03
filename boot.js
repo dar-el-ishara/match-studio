@@ -80,9 +80,13 @@ window.exportData=()=>{
 window.importData=inp=>{
  const f=inp.files[0];if(!f)return;
  const r=new FileReader();
- r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.meta)throw 0;
+ r.onload=()=>{try{const d=JSON.parse(r.result);
+  if(!d||typeof d!=='object'||!d.meta)throw 0;
+  ['matches','squad','diagrams','evals','customEvents'].forEach(k=>{if(d[k]!==undefined&&!Array.isArray(d[k]))throw 0;});
   if(!confirm('الاستيراد يستبدل كل البيانات الحالية. متابعة؟'))return;
-  S=d;save();applyTheme();render();toast('تم الاستيراد');}catch(e){toast('ملف غير صالح');}};
+  S=Object.assign(JSON.parse(JSON.stringify(DEF)),d);
+  if(!S.ui||typeof S.ui!=='object')S.ui=JSON.parse(JSON.stringify(DEF.ui));
+  save();applyTheme();render();toast('تم الاستيراد');}catch(e){toast('ملف غير صالح — لم تتغير بياناتك');}};
  r.readAsText(f);
 };
 window.wipeAll=()=>{if(!confirm('سيمسح كل شيء نهائيًا. متأكد؟'))return;if(!confirm('تأكيد أخير: مسح كل البيانات؟'))return;localStorage.removeItem(KEY);S=load();location.hash='#/home';location.reload();};
