@@ -1,4 +1,4 @@
-const CACHE='matchstudio-v13';
+const CACHE='matchstudio-v14';
 const ASSETS=['./','./index.html','./style.css','./manifest.json','./icon.svg',
 './edu.js','./core.js','./views_matches.js','./views_analysis.js','./views_analysis2.js','./views_reports.js','./views_final.js','./boot.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
