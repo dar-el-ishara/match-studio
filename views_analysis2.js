@@ -62,6 +62,12 @@ route('possession',()=>{
   h+='<div class="kpi"><div class="v">'+num(st.ballLoss[0])+'</div><div class="k">فقدان الكرة</div></div>';
   h+='<div class="kpi"><div class="v">'+num(st.recoveries[0])+'</div><div class="k">استرجاع</div></div>';
   h+='<div class="kpi"><div class="v">'+num(st.passBad[0])+'</div><div class="k">تمريرات خاطئة</div></div></div>';
+  const stH1=calcStats({events:m.events.filter(e=>e.half===1)}),stH2=calcStats({events:m.events.filter(e=>e.half===2)});
+  if(stH1.possession||stH2.possession){
+   h+='<h3>الاستحواذ حسب الشوط</h3>';
+   h+='<div class="small">الشوط الأول: '+(stH1.possession?stH1.possession[0]+'% لنا':'—')+'</div><div class="bar"><i style="width:'+(stH1.possession?stH1.possession[0]:0)+'%"></i></div>';
+   h+='<div class="small">الشوط الثاني: '+(stH2.possession?stH2.possession[0]+'% لنا':'—')+'</div><div class="bar"><i style="width:'+(stH2.possession?stH2.possession[0]:0)+'%"></i></div>';
+  }
   const zones=[0,0,0];m.events.filter(e=>e.team==='us'&&e.x!=null&&evCat(e.type)==='possession').forEach(e=>{zones[Math.min(2,Math.floor(e.x/34))]++;});
   const zt=zones[0]+zones[1]+zones[2];
   h+='<h3>توزيع أحداث الاستحواذ على الثلثيات</h3>';
