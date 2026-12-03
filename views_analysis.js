@@ -69,6 +69,7 @@ window.fmExport=()=>{
 };
 /* ---------- event tagging ---------- */
 let TAG={cat:'attack',type:'goal',team:'us',half:1,loc:null};
+let EVF={team:'all',cat:'all',player:''};
 route('events',()=>{
  const m=curMatch();
  let h='<h1>رصد الأحداث <span class="en">Event tagging</span></h1>';
@@ -92,8 +93,16 @@ route('events',()=>{
  h+='<div class="row" style="margin-top:10px"><button onclick="addEvent()">تسجيل الحدث</button><button class="ghost" onclick="TAG.loc=null;render()">مسح الموقع</button></div></div>';
  const evs=matchEvents(m);
  h+='<div class="card"><h3 style="margin-top:0">الخط الزمني ('+evs.length+')</h3>';
+ if(evs.length){
+  h+='<div class="pillbar">'+[['all','الكل'],['us','نحن'],['them','خصم']].map(t=>'<button class="ghost sm'+(EVF.team===t[0]?' on':'')+'" onclick="evFilter(\'team\',\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div>';
+  h+='<div class="pillbar"><button class="ghost sm'+(EVF.cat==='all'?' on':'')+'" onclick="evFilter(\'cat\',\'all\')">كل الأنواع</button>'+Object.keys(EV).map(k=>'<button class="ghost sm'+(EVF.cat===k?' on':'')+'" onclick="evFilter(\'cat\',\''+k+'\')">'+EV[k].t+'</button>').join('')+(S.customEvents.length?'<button class="ghost sm'+(EVF.cat==='custom'?' on':'')+'" onclick="evFilter(\'cat\',\'custom\')">مخصصة</button>':'')+'</div>';
+  h+='<select id="evFPlayer" onchange="evFilter(\'player\',this.value)" style="margin-bottom:8px"><option value="">كل اللاعبين</option>'+S.squad.map(p=>'<option value="'+p.id+'"'+(EVF.player===p.id?' selected':'')+'>'+esc(p.number)+'. '+esc(p.name)+'</option>').join('')+'</select>';
+ }
+ const fevs=evs.filter(e=>(EVF.team==='all'||e.team===EVF.team)&&(EVF.cat==='all'||evCat(e.type)===EVF.cat)&&(!EVF.player||e.player===EVF.player||e.passTo===EVF.player));
+ if(evs.length&&(EVF.team!=='all'||EVF.cat!=='all'||EVF.player))h+='<div class="muted small">المعروض '+fevs.length+' من '+evs.length+' — <a href="#" style="color:var(--accent2)" onclick="EVF={team:\'all\',cat:\'all\',player:\'\'};render();return false">مسح الترشيح</a></div>';
  if(!evs.length)h+='<div class="muted small">لا أحداث بعد. سجّل أول حدث بالأعلى.</div>';
- evs.slice().reverse().slice(0,60).forEach(e=>{
+ if(evs.length&&!fevs.length)h+='<div class="muted small">لا أحداث تطابق الترشيح الحالي.</div>';
+ fevs.slice().reverse().slice(0,60).forEach(e=>{
   h+='<div class="evItem row"><div><b>'+e.minute+'\'</b> ش'+e.half+' · '+(e.team==='us'?'نحن':'خصم')+' · <b>'+esc(evLabel(e.type))+'</b>';
   if(e.player)h+=' · '+esc(playerName(e.player));
   if(e.passTo)h+=' ← '+esc(playerName(e.passTo));
@@ -129,3 +138,5 @@ window.delEvent=id=>{
  const m=curMatch();if(!m)return;
  m.events=(m.events||[]).filter(e=>e.id!==id);save();render();
 };
+
+window.evFilter=(k,v)=>{EVF[k]=v;render();};
