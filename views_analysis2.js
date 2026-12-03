@@ -21,12 +21,18 @@ route('video',()=>{
  const evs=matchEvents(m).filter(e=>e.ts);
  h+='<div class="card"><h3 style="margin-top:0">الخيط الزمني بالتوقيتات ('+evs.length+')</h3>';
  h+='<div class="muted small">الأحداث التي لها توقيت فيديو. أضف التوقيت أثناء رصد الحدث (حقل «توقيت الفيديو»).</div>';
- evs.forEach(e=>{h+='<div class="evItem"><b>▶ '+esc(e.ts)+'</b> — '+esc(evLabel(e.type))+' (د'+e.minute+')'+(e.player?' · '+esc(playerName(e.player)):'')+(e.note?'<div class="muted small">'+esc(e.note)+'</div>':'')+'</div>';});
+ const yt=(m.video.links||[]).map(l=>ytId(l.url)).find(x=>x);
+ evs.forEach(e=>{
+  h+='<div class="evItem"><b>▶ '+esc(e.ts)+'</b> — '+esc(evLabel(e.type))+' (د'+e.minute+')'+(e.player?' · '+esc(playerName(e.player)):'');
+  if(yt){const sec=tsToSec(e.ts);if(sec!=null)h+=' <a class="btn sm ghost" style="padding:2px 8px;font-size:12px" href="https://www.youtube.com/watch?v='+yt+'&t='+sec+'s" target="_blank" rel="noopener">تشغيل من هنا ↗</a>';}
+  h+=(e.note?'<div class="muted small">'+esc(e.note)+'</div>':'')+'</div>';});
  if(!evs.length)h+='<div class="muted small">لا توقيتات بعد.</div>';
+ else if(!yt)h+='<div class="muted small" style="margin-top:6px">أضف رابط يوتيوب أعلاه ليظهر زر «تشغيل من هنا» بجانب كل حدث موقّت — يفتح الفيديو عند توقيت الحدث مباشرة.</div>';
  h+='<h3>تصنيف اللقطات</h3><div class="muted small">الأحداث مصنفة تلقائيًا حسب نوعها: هجوم ('+m.events.filter(e=>evCat(e.type)==='attack').length+') · دفاع ('+m.events.filter(e=>evCat(e.type)==='defense').length+') · استحواذ ('+m.events.filter(e=>evCat(e.type)==='possession').length+') · كرات ثابتة ('+m.events.filter(e=>evCat(e.type)==='setpiece').length+'). لتنظيم اللقطات حسب لاعب افتح «تحليل اللاعبين».</div></div>';
  $('#app').innerHTML=h;
  bindMatchPicker('vMatch',()=>render());
 });
+function tsToSec(ts){const m=String(ts).match(/^(?:(\d+):)?(\d{1,2}):(\d{2})$/);if(!m)return null;return (+(m[1]||0))*3600+(+m[2])*60+(+m[3]);}
 function ytId(u){const m=String(u).match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{6,})/);return m?m[1]:null;}
 window.vAdd=()=>{const m=curMatch();const u=$('#vUrl').value.trim();if(!u)return toast('أدخل الرابط');
  m.video.links.push({url:u,desc:$('#vDesc').value.trim()});save();render();};
