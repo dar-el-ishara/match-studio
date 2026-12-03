@@ -8,7 +8,8 @@ route('players',()=>{
  h+=matchPicker('plMatch');
  if(!m){$('#app').innerHTML=h;return;}
  h+='<div class="card"><div class="row"><div><label>اللاعب</label><select id="plSel"><option value="">اختر لاعبًا…</option>'+S.squad.map(p=>'<option value="'+p.id+'">'+esc(p.number)+'. '+esc(p.name)+'</option>').join('')+'</select></div>';
- h+='<div style="flex:0;align-self:end"><button class="sm" onclick="plOpen()">فتح التقييم</button></div></div></div>';
+ h+='<div style="flex:0;align-self:end"><button class="sm" onclick="plOpen()">فتح التقييم</button></div></div>';
+ h+='<a class="btn ghost sm" style="margin-top:8px" href="#/compare">مقارنة لاعبين ←</a></div>';
  const evals=S.evals.filter(e=>e.matchId===m.id);
  h+='<div class="card"><h3 style="margin-top:0">التقييمات المحفوظة ('+evals.length+')</h3>';
  evals.forEach(ev=>{
@@ -174,3 +175,50 @@ window.exportCSV=()=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
  a.download='match-events.csv';a.click();toast('تم تصدير CSV');
 };
+/* ---------- player comparison ---------- */
+let cmpA='',cmpB='';
+window.cmpSet=(w,v)=>{if(w==='a')cmpA=v;else cmpB=v;render();};
+route('compare',()=>{
+ const m=curMatch();
+ let h='<h1>مقارنة لاعبين <span class="en">Player comparison</span></h1>';
+ h+=matchPicker('cmpMatch');
+ if(!m){$('#app').innerHTML=h;return;}
+ const opts=v=>S.squad.map(p=>'<option value="'+p.id+'"'+(p.id===v?' selected':'')+'>'+esc(p.number)+'. '+esc(p.name)+'</option>').join('');
+ h+='<div class="card"><div class="row"><div><label>اللاعب الأول</label><select id="cmpA" onchange="cmpSet(\'a\',this.value)"><option value="">اختر…</option>'+opts(cmpA)+'</select></div>';
+ h+='<div><label>اللاعب الثاني</label><select id="cmpB" onchange="cmpSet(\'b\',this.value)"><option value="">اختر…</option>'+opts(cmpB)+'</select></div></div></div>';
+ if(cmpA&&cmpB&&cmpA!==cmpB){
+  const evs=m.events||[];
+  const cnt=(pid,code)=>evs.filter(e=>e.player===pid&&e.type===code).length;
+  const pcnt=(pid,codes)=>evs.filter(e=>e.player===pid&&codes.includes(e.type)).length;
+  const passOk=p=>pcnt(p,['pass_ok','pass_short','pass_long']),passBad=p=>cnt(p,'pass_bad');
+  const rows=[
+   ['الأهداف',p=>cnt(p,'goal')],
+   ['التسديدات',p=>pcnt(p,['shot','shot_on','goal'])],
+   ['على المرمى',p=>pcnt(p,['shot_on','goal'])],
+   ['تمريرات ناجحة',passOk],
+   ['تمريرات خاطئة',passBad],
+   ['دقة التمرير %',p=>pct(passOk(p),passOk(p)+passBad(p))],
+   ['تمريرات حاسمة',p=>cnt(p,'keypass')],
+   ['مراوغات ناجحة',p=>cnt(p,'dribble')],
+   ['عرضيات',p=>cnt(p,'cross')],
+   ['التحامات',p=>cnt(p,'tackle')],
+   ['اعتراضات',p=>cnt(p,'intercept')],
+   ['استرجاع الكرة',p=>cnt(p,'recovery')],
+   ['أخطاء مرتكبة',p=>cnt(p,'foul')],
+   ['فقدان الكرة',p=>cnt(p,'ball_loss')]
+  ];
+  h+='<div class="card"><h3 style="margin-top:0">من الأحداث المرصودة يدويًا</h3>';
+  h+='<table><tr><th>البند</th><th>'+esc(playerName(cmpA))+'</th><th>'+esc(playerName(cmpB))+'</th></tr>';
+  rows.forEach(r=>{h+='<tr><td>'+r[0]+'</td><td>'+r[1](cmpA)+'</td><td>'+r[1](cmpB)+'</td></tr>';});
+  h+='</table></div>';
+  const ea=S.evals.find(e=>e.matchId===m.id&&e.player===cmpA),eb=S.evals.find(e=>e.matchId===m.id&&e.player===cmpB);
+  if(ea||eb){
+   const avg=e=>e?Math.round(CRIT.reduce((a,c,i)=>a+num(e.ratings&&e.ratings[i]),0)/CRIT.length*10)/10:null;
+   h+='<div class="card"><h3 style="margin-top:0">التقييم اليدوي</h3><table><tr><th>البند</th><th>'+esc(playerName(cmpA))+'</th><th>'+esc(playerName(cmpB))+'</th></tr>';
+   h+='<tr><td>متوسط التقييم</td><td>'+(avg(ea)!=null?avg(ea)+'/١٠':'—')+'</td><td>'+(avg(eb)!=null?avg(eb)+'/١٠':'—')+'</td></tr></table></div>';
+  }
+ } else if(cmpA&&cmpA===cmpB) h+='<div class="card"><div class="muted">اختر لاعبين مختلفين للمقارنة.</div></div>';
+ else h+='<div class="card"><div class="muted small">اختر لاعبين من القائمة لمقارنة أرقامهما المرصودة في المباراة الحالية.</div></div>';
+ $('#app').innerHTML=h;
+ bindMatchPicker('cmpMatch',()=>render());
+});
