@@ -75,6 +75,15 @@ route('possession',()=>{
   h+='<div class="small">الثلث الأوسط: '+pct(zones[1],zt)+'</div><div class="bar"><i style="width:'+(zt?zones[1]/zt*100:0)+'%"></i></div>';
   h+='<div class="small">ثلث الخصم: '+pct(zones[2],zt)+'</div><div class="bar"><i style="width:'+(zt?zones[2]/zt*100:0)+'%"></i></div>';}
   else h+='<div class="muted small">رصد مواقع أحداث الاستحواذ على الملعب لتظهر الخريطة هنا.</div>';
+  const rec=[0,0,0];m.events.filter(e=>e.team==='us'&&e.x!=null&&['recovery','intercept','tackle'].includes(e.type)).forEach(e=>{rec[Math.min(2,Math.floor(e.x/34))]++;});
+  const rt=rec[0]+rec[1]+rec[2];
+  if(rt){
+   h+='<h3>أين نسترجع الكرة؟ (استرجاع + اعتراض + التحام)</h3>';
+   h+='<div class="small">ثلثنا الدفاعي: '+num(rec[0])+' ('+pct(rec[0],rt)+')</div><div class="bar"><i style="width:'+(rt?rec[0]/rt*100:0)+'%"></i></div>';
+   h+='<div class="small">الثلث الأوسط: '+num(rec[1])+' ('+pct(rec[1],rt)+')</div><div class="bar"><i style="width:'+(rt?rec[1]/rt*100:0)+'%"></i></div>';
+   h+='<div class="small">ثلث الخصم: '+num(rec[2])+' ('+pct(rec[2],rt)+')</div><div class="bar"><i style="width:'+(rt?rec[2]/rt*100:0)+'%"></i></div>';
+   h+='<div class="muted small">استرجاع أعلى في ثلث الخصم = ضغط عالٍ ينجح؛ استرجاع أعلى في ثلثنا = دفاع منخفض. القراءة من رصدك أنت فقط.</div>';
+  }
  }
  h+='</div>';
  $('#app').innerHTML=h;
