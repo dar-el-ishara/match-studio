@@ -54,6 +54,9 @@ window.plSave=(id,pid)=>{
 };
 let heatTeam='us';
 window.stHeatTeam=t=>{heatTeam=t;render();};
+let shotTeam='all',shotHalf=0;
+window.stShotTeam=t=>{shotTeam=t;render();};
+window.stShotHalf=t=>{shotHalf=t;render();};
 /* ---------- opponent analysis ---------- */
 route('opponent',()=>{
  const m=curMatch();
@@ -144,8 +147,9 @@ route('stats',()=>{
   h+='<tr><td>الاستحواذ %</td><td>'+(stH1.possession?stH1.possession[0]:'—')+'</td><td>'+(stH1.possession?stH1.possession[1]:'—')+'</td><td>'+(stH2.possession?stH2.possession[0]:'—')+'</td><td>'+(stH2.possession?stH2.possession[1]:'—')+'</td></tr>';
   h+='<tr><td>ركنيات</td><td>'+stH1.corners[0]+'</td><td>'+stH1.corners[1]+'</td><td>'+stH2.corners[0]+'</td><td>'+stH2.corners[1]+'</td></tr></table></div>';
  }
- const shots=(m.events||[]).filter(e=>e.x!=null&&(e.type==='goal'||e.type==='shot'||e.type==='shot_on'));
+ const shots=(m.events||[]).filter(e=>e.x!=null&&(e.type==='goal'||e.type==='shot'||e.type==='shot_on')&&(shotTeam==='all'||e.team===shotTeam)&&(shotHalf===0||e.half===shotHalf));
  h+='<div class="card"><h3 style="margin-top:0">خريطة التسديدات ('+shots.length+')</h3>';
+ h+='<div class="row" style="margin-bottom:8px">'+[['all','الكل'],['us','نحن'],['them','الخصم']].map(t=>'<button class="sm '+(shotTeam===t[0]?'':'ghost')+'" onclick="stShotTeam(\''+t[0]+'\')">'+t[1]+'</button>').join('')+[['0','الكل'],['1','ش1'],['2','ش2']].map(t=>'<button class="sm '+(shotHalf===Number(t[0])?'':'ghost')+'" onclick="stShotHalf('+t[0]+')">'+t[1]+'</button>').join('')+'</div>';
  h+=shots.length?'<canvas id="stShots" class="pitch"></canvas><div class="small muted">نحن: كهرمان · الخصم: رمادي · ★ = هدف · ممتلئ = على المرمى · فارغ = خارج المرمى</div>':'<div class="muted small">لا تسديدات بمواقع مسجلة بعد — سجّل موقع التسديدة على الملعب أثناء الرصد لتظهر هنا.</div>';
  h+='</div>';
  h+='<div class="card"><button class="ghost" onclick="exportCSV()">تصدير أحداث المباراة (CSV)</button></div>';
