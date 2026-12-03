@@ -143,6 +143,17 @@ route('report',id=>{
   h+=row('التحامات',st.tackles[0],st.tackles[1])+row('اعتراضات',st.intercepts[0],st.intercepts[1])+row('استرجاع',st.recoveries[0],st.recoveries[1]);
   h+=row('مخالفات',st.fouls[0],st.fouls[1])+row('ركنيات',st.corners[0],st.corners[1]);
   h+='</table><div class="srcNote">كلها محسوبة من '+num((m.events||[]).length)+' حدثًا مرصودًا يدويًا.</div></div>';
+  const h1=(m.events||[]).filter(e=>e.half===1),h2=(m.events||[]).filter(e=>e.half===2);
+  if(h1.length&&h2.length){
+   const gl=(arr,t)=>arr.filter(e=>e.type==='goal'&&e.team===t).length;
+   const sh=(arr,t)=>arr.filter(e=>(e.type==='shot'||e.type==='shot_on')&&e.team===t).length;
+   h+='<div class="card"><h2 style="margin-top:0">شوطًا بشوط</h2><table><tr><th>البند</th><th>الشوط ١</th><th>الشوط ٢</th></tr>';
+   h+='<tr><td>أهدافنا</td><td>'+gl(h1,'us')+'</td><td>'+gl(h2,'us')+'</td></tr>';
+   h+='<tr><td>أهداف الخصم</td><td>'+gl(h1,'them')+'</td><td>'+gl(h2,'them')+'</td></tr>';
+   h+='<tr><td>تسديداتنا</td><td>'+sh(h1,'us')+'</td><td>'+sh(h2,'us')+'</td></tr>';
+   h+='<tr><td>تسديدات الخصم</td><td>'+sh(h1,'them')+'</td><td>'+sh(h2,'them')+'</td></tr>';
+   h+='<tr><td>أحداث مرصودة</td><td>'+num(h1.length)+'</td><td>'+num(h2.length)+'</td></tr></table></div>';
+  }
  } else h+='<div class="card"><h2 style="margin-top:0">إحصائيات الفريق</h2><div class="muted">لا أحداث مرصودة — لا إحصائيات.</div></div>';
  h+='<div class="card"><h2 style="margin-top:0">التحليل التكتيكي</h2>';
  PHASES.forEach(p=>{
@@ -161,6 +172,16 @@ route('report',id=>{
   evals.forEach(ev=>{const avg=Math.round(CRIT.reduce((a,c,i)=>a+num(ev.ratings&&ev.ratings[i]),0)/CRIT.length*10)/10;
    h+='<tr><td>'+esc(playerName(ev.player))+'</td><td>'+avg+'</td><td class="small">'+esc(ev.plus||'—')+'</td><td class="small">'+esc(ev.minus||'—')+'</td></tr>';});
   h+='</table></div>';
+ }
+ const PW={goal:3,keypass:2,through:1.5,shot_on:1,shot:0.5,dribble:1,cross:0.5,counter:1,third_entry:0.5,box_entry:0.5,corner:0.3,freekick:0.3,throwin:0.2,tackle:1,intercept:1,recovery:1,block:1,clearance:0.5,press:0.5,pass_ok:0.5,pass_short:0.5,pass_long:0.5,switch:1,retention:0.5,def_error:-1,foul:-0.5,pass_bad:-0.5,ball_loss:-0.5};
+ const sc={};
+ (m.events||[]).filter(e=>e.player&&e.team==='us').forEach(e=>{sc[e.player]=+((sc[e.player]||0)+(PW[e.type]!=null?PW[e.type]:0)).toFixed(2);});
+ const scRows=Object.entries(sc).sort((a,b)=>b[1]-a[1]);
+ if(scRows.length&&scRows[0][1]>0){
+  h+='<div class="card"><h2 style="margin-top:0">أفضل لاعب — ترشيح آلي مبسّط</h2>';
+  h+='<p style="font-size:1.15em"><b>'+esc(playerName(scRows[0][0]))+'</b> — '+scRows[0][1]+' نقطة</p>';
+  if(scRows.length>1)h+='<p class="small muted">التالي: '+scRows.slice(1,4).map(p=>esc(playerName(p[0]))+' ('+p[1]+')').join(' · ')+'</p>';
+  h+='<div class="srcNote">ترشيح آلي بسيط من الأحداث المرصودة فقط، وليس حكمًا نهائيًا. الأوزان معروضة في لوحة الإحصائيات.</div></div>';
  }
  if(Object.keys(o).length){
   h+='<div class="card"><h2 style="margin-top:0">تحليل الخصم</h2>';
