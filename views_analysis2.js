@@ -91,7 +91,7 @@ route('passnet',()=>{
  h+='<div class="card">';
  if(passes.length<3){h+='<div class="honesty">الشبكة تحتاج ٣ تمريرات ناجحة مرصودة على الأقل مع تحديد المُمرّر والمستلم. المرصود الآن: '+passes.length+'. لن تُرسم شبكة من بيانات ناقصة.</div>';}
  else{
-  h+='<div class="muted small">مبنية على '+passes.length+' تمريرة ناجحة مرصودة. سماكة الخط = عدد التمريرات.</div>';
+  h+='<div class="muted small">مبنية على '+passes.length+' تمريرة ناجحة مرصودة. سماكة الخط = عدد التمريرات، والسهم يوضّح اتجاه التمريرة.</div>';
   h+='<canvas id="pnPitch" class="pitch" style="margin-top:8px"></canvas><div id="pnInfo" class="small" style="margin-top:6px"></div>';
  }
  h+='</div>';
@@ -119,15 +119,24 @@ route('passnet',()=>{
  mkPitch(cv,(ctx,w,h2)=>{
   const g=drawPitch(ctx,w,h2,{});
   for(const k in links){const[a,b]=k.split('>');if(!pos[a]||!pos[b])continue;
+   const x1=g.X(pos[a].x),y1=g.Y(pos[a].y),x2=g.X(pos[b].x),y2=g.Y(pos[b].y);
+   const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
+   const r=12,sx=x1+ux*r,sy=y1+uy*r,tx=x2-ux*r,ty=y2-uy*r;
    ctx.strokeStyle='#f0a500';ctx.globalAlpha=0.25+0.75*links[k]/maxL;ctx.lineWidth=1+5*links[k]/maxL;
-   ctx.beginPath();ctx.moveTo(g.X(pos[a].x),g.Y(pos[a].y));ctx.lineTo(g.X(pos[b].x),g.Y(pos[b].y));ctx.stroke();}
+   ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(tx,ty);ctx.stroke();
+   const as=5+ctx.lineWidth;
+   ctx.beginPath();ctx.moveTo(tx,ty);
+   ctx.lineTo(tx-as*(ux*0.87-uy*0.5),ty-as*(uy*0.87+ux*0.5));
+   ctx.moveTo(tx,ty);
+   ctx.lineTo(tx-as*(ux*0.87+uy*0.5),ty-as*(uy*0.87-ux*0.5));
+   ctx.stroke();}
   ctx.globalAlpha=1;
   for(const pid in pos){const p=getPlayer(pid);drawPlayerDot(ctx,g,pos[pid].x,pos[pid].y,'#e5484d',p?String(p.number):'?',null);}
  },null);
  const top=Object.entries(nodes).sort((a,b)=>b[1].n-a[1].n)[0];
  let info='الأكثر اتصالًا: <b>'+esc(top?playerName(top[0]):'—')+'</b> ('+num(top?top[1].n:0)+' تمريرة مشارك فيها). ';
  const pairs=Object.entries(links).sort((a,b)=>b[1]-a[1]).slice(0,3);
- info+='أقوى الارتباطات: '+pairs.map(p=>{const[a,b]=p[0].split('>');return esc(playerName(a))+' ←→ '+esc(playerName(b))+' ('+p[1]+')';}).join(' · ');
+ info+='أقوى الارتباطات: '+pairs.map(p=>{const[a,b]=p[0].split('>');return 'من '+esc(playerName(a))+' إلى '+esc(playerName(b))+' ('+p[1]+')';}).join(' · ');
  $('#pnInfo').innerHTML=info;
 });
 /* ---------- tactical phases ---------- */
